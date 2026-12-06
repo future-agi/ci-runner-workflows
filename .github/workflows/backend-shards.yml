@@ -10,7 +10,7 @@ name: Backend shards (trusted)
 # planned test still runs and the merge group's aggregate check judges the
 # receipts exactly as it does for hosted shards.
 #
-# Rules for this file (reviewed by CODEOWNERS; see README.md):
+# Rules for this file (.github/CODEOWNERS names its owner; see README.md):
 # - typed inputs only; no input or github.* value is interpolated into a run:
 #   script (everything reaches scripts through env:);
 # - contents: read only; no repository credentials are declared or forwarded,
@@ -18,10 +18,15 @@ name: Backend shards (trusted)
 #   copies the merge group's artifacts into this run first, so every download
 #   here is from this run and needs no token;
 # - every job is guarded to the upstream GCE shard workflow dispatched onto a
-#   dev or main merge-queue branch, with the Actions bot as its triggering
-#   actor (a run dispatched or re-run by a person never matches; a run any
-#   upstream workflow job dispatches with its own workflow token and
-#   actions: write still does);
+#   dev merge-queue branch (gh-readonly-queue/dev/ only; main has no merge
+#   queue, and a future main queue needs its own review before it is
+#   admitted), with the Actions bot as its triggering actor (a run dispatched
+#   or re-run by a person never matches; a run any upstream workflow job
+#   dispatches with its own workflow token and actions: write still does).
+#   The guard names the caller by path at the queue ref, so the caller file
+#   and everything this file checks out are the merge group's own code, which
+#   runs on the pool: keeping fork pull requests off the pool is the caller's
+#   route job's duty, and queue entry rests on dev's review rules;
 # - the shard plan (the "shards" input) is checked against its schema by the
 #   first job, "validate", on a GitHub-hosted runner, and the pool job needs
 #   it: a malformed plan starts no pool job (fail closed);
@@ -71,9 +76,8 @@ jobs:
       github.event_name == 'workflow_dispatch' &&
       github.triggering_actor == 'github-actions[bot]' &&
       github.workflow == 'Backend GCE shards' &&
-      startsWith(github.workflow_ref, 'future-agi/future-agi/.github/workflows/backend-queue-gce.yml@refs/heads/gh-readonly-queue/') &&
-      (startsWith(github.ref, 'refs/heads/gh-readonly-queue/dev/') ||
-       startsWith(github.ref, 'refs/heads/gh-readonly-queue/main/'))
+      startsWith(github.workflow_ref, 'future-agi/future-agi/.github/workflows/backend-queue-gce.yml@refs/heads/gh-readonly-queue/dev/') &&
+      startsWith(github.ref, 'refs/heads/gh-readonly-queue/dev/')
     runs-on: ubuntu-latest
     permissions: {}
     timeout-minutes: 5
@@ -128,9 +132,8 @@ jobs:
       github.event_name == 'workflow_dispatch' &&
       github.triggering_actor == 'github-actions[bot]' &&
       github.workflow == 'Backend GCE shards' &&
-      startsWith(github.workflow_ref, 'future-agi/future-agi/.github/workflows/backend-queue-gce.yml@refs/heads/gh-readonly-queue/') &&
-      (startsWith(github.ref, 'refs/heads/gh-readonly-queue/dev/') ||
-       startsWith(github.ref, 'refs/heads/gh-readonly-queue/main/'))
+      startsWith(github.workflow_ref, 'future-agi/future-agi/.github/workflows/backend-queue-gce.yml@refs/heads/gh-readonly-queue/dev/') &&
+      startsWith(github.ref, 'refs/heads/gh-readonly-queue/dev/')
     runs-on: [self-hosted, fagi-gce-c3d-4]
     permissions:
       contents: read
@@ -156,10 +159,11 @@ jobs:
       FI_CH_TEST_SIDECAR_HTTP_PORT: "18123"
       PYTHONHASHSEED: "0"
       FI_CH25_SCHEMA_APPLY_STRICT: "1"
-      # A merge group's queue target, from its queue branch (the guard above
-      # admits gh-readonly-queue/dev/ and gh-readonly-queue/main/ only).
-      EE_REPO_BRANCH: ${{ startsWith(github.ref, 'refs/heads/gh-readonly-queue/main/') && 'main' || 'dev' }}
-      EE_BASE_REF: ${{ startsWith(github.ref, 'refs/heads/gh-readonly-queue/main/') && 'main' || 'dev' }}
+      # A merge group's queue target. The guard above admits dev merge-queue
+      # branches only, so both are dev (main has no merge queue; a future main
+      # queue needs its own review before this file names it).
+      EE_REPO_BRANCH: dev
+      EE_BASE_REF: dev
       # Merge groups never run with the private package.
       IS_INTERNAL_RUN: "false"
       PYTEST_MARKERS: ${{ inputs.pytest_markers }}

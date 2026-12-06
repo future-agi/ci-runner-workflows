@@ -1,0 +1,12 @@
+# The workflow files in this repository decide what may run on the ephemeral CI
+# runner pool. Once the main ruleset is enabled, every change needs an approving
+# review from the owning team.
+# The team below must exist, be visible, and have explicit write access to this
+# repository, with at least two members, before the main ruleset is enabled. Per
+# GitHub docs (not read back), a missing team, or one without write access,
+# assigns no code owner: GitHub then merges on any approval (fails open). Check
+# with gh api repos/future-agi/ci-runner-workflows/codeowners/errors (no errors
+# listed) and that the team's permission on this repository reads back write.
+*                     @future-agi/ci-workflow-owners
+/.github/             @future-agi/ci-workflow-owners
+/.github/CODEOWNERS   @future-agi/ci-workflow-owners
